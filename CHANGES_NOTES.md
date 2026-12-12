@@ -116,3 +116,17 @@ And restart `main.py` from any directory:
   - **`logs/conversations.log` & `logs/conversations.jsonl`:** Records every visitor question, IRIS reply, recognized visitor name, source (`memory`/`visitor_lookup`/`llm`/`command`/`greeting`), and response latency (`ms`).
 - Updated [brain/chat_brain.py](file:///home/robo123/priya_robot/brain/chat_brain.py) (`generate_reply_with_meta`) and [main.py](file:///home/robo123/priya_robot/main.py) to emit structured logs automatically.
 - Excluded `logs/` in [.gitignore](file:///home/robo123/priya_robot/.gitignore).
+
+---
+
+## 9. V2 Features: Campus RAG, Streaming UI, STT Filtering, Voice Enrollment & English/Telugu (2026-12-12)
+- **Campus Knowledge Base & Local RAG ([brain/campus_info.md](file:///home/robo123/priya_robot/brain/campus_info.md), [brain/rag.py](file:///home/robo123/priya_robot/brain/rag.py)):**
+  - Added verified Ideal Institute of Technology, Kakinada facts (affiliation, EAMCET code `IDEL`, leadership, departments/HODs, placements, library/hostel/transport, contact info, and IRIS hardware/team) retrieved dynamically into Qwen2.5 prompts.
+- **Streaming LLM Replies ([ui/ui_server.py](file:///home/robo123/priya_robot/ui/ui_server.py), [ui/static/script.js](file:///home/robo123/priya_robot/ui/static/script.js), [brain/chat_brain.py](file:///home/robo123/priya_robot/brain/chat_brain.py)):**
+  - Streams partial LLM tokens to the UI live (`streaming=True`, `250 ms` UI polling).
+- **STT Confidence & Clarification ([voice/speech_to_text.py](file:///home/robo123/priya_robot/voice/speech_to_text.py), [main.py](file:///home/robo123/priya_robot/main.py)):**
+  - Filters `no_speech_prob > 0.72`, `avg_logprob < -1.35`, and common silence hallucinations; asks the visitor to repeat if audio was unclear.
+- **Voice-Guided Visitor Enrollment ([vision/face_detection.py](file:///home/robo123/priya_robot/vision/face_detection.py), [enroll_face.py](file:///home/robo123/priya_robot/enroll_face.py), [main.py](file:///home/robo123/priya_robot/main.py)):**
+  - When `"Unknown"` is detected on wake, IRIS asks for their name, captures 6 face samples via `enroll_face_samples()`, saves `embeddings/<name>.pkl`, and reloads known faces live.
+- **English + Telugu Support ([brain/translator.py](file:///home/robo123/priya_robot/brain/translator.py), [voice/speech_to_text.py](file:///home/robo123/priya_robot/voice/speech_to_text.py), [voice/speaker.py](file:///home/robo123/priya_robot/voice/speaker.py)):**
+  - Auto-detects Telugu when Whisper `avg_logprob < -0.58` via Google `te-IN` (or explicit `"speak in telugu"` / `"speak in english"` voice switches), translates through English QA/RAG/LLM, and replies in Telugu script (with Telugu TTS support in `speaker.py` and `script.js`).

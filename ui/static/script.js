@@ -12,6 +12,7 @@ const ENABLE_BROWSER_TTS =
 let lastAnswer = ""
 let lastSpeakId = 0
 let lastMode = ""
+let wasStreaming = false
 let blinkTimer = null
 let typeTimer = null
 
@@ -51,7 +52,7 @@ function speakText(text) {
     if (!("speechSynthesis" in window)) return
 
     const speech = new SpeechSynthesisUtterance(text)
-    speech.lang = "en-US"
+    speech.lang = /[\u0C00-\u0C7F]/.test(text) ? "te-IN" : "en-US"
 
     isSpeaking = true
     startSpeaking()
@@ -141,13 +142,33 @@ async function updateUI() {
         const newSpeak = data.speak_id && data.speak_id !== lastSpeakId
         const newAnswer = data.answer && data.answer !== lastAnswer
 
-        if (data.answer && (newSpeak || newAnswer)) {
+        if (data.streaming && data.answer) {
+            if (typeTimer) {
+                clearInterval(typeTimer)
+                typeTimer = null
+            }
             robotRow.classList.remove("hidden")
-            typeText(data.answer)
+            answerEl.textContent = data.answer
+            lastAnswer = data.answer
+            wasStreaming = true
+            startSpeaking()
+        } else if (data.answer && (newSpeak || newAnswer)) {
+            robotRow.classList.remove("hidden")
+            if (wasStreaming) {
+                if (typeTimer) {
+                    clearInterval(typeTimer)
+                    typeTimer = null
+                }
+                answerEl.textContent = data.answer
+                wasStreaming = false
+            } else {
+                typeText(data.answer)
+            }
             lastAnswer = data.answer
             if (data.speak_id) lastSpeakId = data.speak_id
             speakText(data.answer)
         } else if (data.answer === "") {
+            wasStreaming = false
             if (typeTimer) {
                 clearInterval(typeTimer)
                 typeTimer = null
@@ -199,5 +220,5 @@ fsBtn.addEventListener("click", () => {
 })
 
 startBlinking()
-setInterval(updateUI, 500)
+setInterval(updateUI, 250)
 updateUI()

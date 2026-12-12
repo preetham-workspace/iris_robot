@@ -1,6 +1,7 @@
 """IRIS main robot control loop (wake, face greeting, chat, bouquet)."""
 
 import os
+import re
 import sys
 import time
 
@@ -15,9 +16,9 @@ from config import UI_BASE_URL
 from hand import give_bouquet
 from head import head_center, start_idle, stop_idle
 from robot_logger import log_conversation, log_event
-from vision.face_detection import scan_and_recognize_face
+from vision.face_detection import enroll_face_samples, scan_and_recognize_face
 from voice.speaker import speak
-from voice.speech_to_text import listen
+from voice.speech_to_text import listen, listen_utterance
 
 ROBOT_NAME = "Iris"
 
@@ -27,13 +28,54 @@ WAKE_COOLDOWN = 2
 ROBOT_STATE = "SLEEP"
 CURRENT_STATE = None
 current_visitor = None
+awaiting_name = False
+chat_lang = "auto"
 last_wake_time = 0
 
+_NON_NAME_WORDS = {
+    "what", "who", "where", "when", "why", "how", "which", "tell", "say",
+    "can", "could", "would", "do", "does", "did", "is", "are", "was", "were",
+    "no", "nope", "skip", "cancel", "nothing", "sleep", "bye", "stop", "flower",
+    "flowers", "rose", "hello", "hi", "hey", "iris", "yes", "yeah", "ok", "okay",
+}
 
-def update_ui(mode=None, question=None, answer=None, speak_trigger=False):
+
+def extract_visitor_name(text, allow_bare=False):
+    """Extract a clean person name from utterances like 'my name is Rahul' or 'Rahul'."""
+    cleaned = re.sub(r"[^\w\s]", " ", (text or "").strip())
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if not cleaned:
+        return None
+
+    lower = cleaned.lower()
+    patterns = (
+        r"^(?:hi|hello|hey)?\s*(?:iris\s+)?my name is\s+([a-zA-Z]+(?:\s+[a-zA-Z]+)?)$",
+        r"^(?:hi|hello|hey)?\s*(?:iris\s+)?i am\s+([a-zA-Z]+(?:\s+[a-zA-Z]+)?)$",
+        r"^(?:hi|hello|hey)?\s*(?:iris\s+)?i m\s+([a-zA-Z]+(?:\s+[a-zA-Z]+)?)$",
+        r"^(?:you can\s+)?call me\s+([a-zA-Z]+(?:\s+[a-zA-Z]+)?)$",
+        r"^this is\s+([a-zA-Z]+(?:\s+[a-zA-Z]+)?)$",
+    )
+    for pat in patterns:
+        m = re.match(pat, lower)
+        if m:
+            candidate = m.group(1).strip()
+            words = candidate.split()
+            if words and not any(w in _NON_NAME_WORDS for w in words):
+                return candidate.title()
+
+    if allow_bare:
+        words = lower.split()
+        if 1 <= len(words) <= 2 and all(w.isalpha() and len(w) >= 2 for w in words):
+            if not any(w in _NON_NAME_WORDS for w in words):
+                return " ".join(words).title()
+
+    return None
+
+
+def update_ui(mode=None, question=None, answer=None, speak_trigger=False, streaming=False):
     """Push state updates to ui_server safely."""
     try:
-        payload = {}
+        payload = {"streaming": bool(streaming)}
         if mode is not None:
             payload["mode"] = mode
         if question is not None:
@@ -86,7 +128,7 @@ def is_bouquet_command(text):
 
 def greet_user():
     """Scan camera for a known face and deliver personalized greeting."""
-    global current_visitor
+    global current_visitor, awaiting_name
     try:
         name = scan_and_recognize_face()
     except Exception as exc:
@@ -98,12 +140,15 @@ def greet_user():
 
     if name == "No Face":
         current_visitor = None
+        awaiting_name = False
         reply = "I cannot see anyone. How can I help you?"
     elif name == "Unknown":
         current_visitor = None
-        reply = "Hello. I don't think we have met yet. How can I help you?"
+        awaiting_name = True
+        reply = "Hello. I don't think we have met yet. What is your name?"
     else:
         current_visitor = name
+        awaiting_name = False
         reply = f"Hello {name}. Nice to see you again. How can I help you?"
 
     log_conversation(question="[WAKE_GREETING]", answer=reply, visitor=current_visitor, source="greeting")
@@ -112,14 +157,54 @@ def greet_user():
     speak(reply)
 
 
+def _handle_voice_enrollment(command, candidate_name):
+    """Enroll a visitor's face by voice and greet them by name."""
+    global current_visitor, awaiting_name
+    awaiting_name = False
+    current_visitor = candidate_name
+
+    prep_msg = f"Nice to meet you, {candidate_name}. Please look at the camera for a moment."
+    set_state("SPEAKING")
+    update_ui(question=command, answer=prep_msg, speak_trigger=True)
+    speak(prep_msg)
+
+    set_state("THINKING")
+    enrolled = enroll_face_samples(candidate_name, sample_target=6, timeout=10)
+    if enrolled:
+        log_event("VISION", f"Voice-enrolled visitor: {candidate_name}")
+        reply = f"Got it, {candidate_name}. I will remember you next time. How can I help you?"
+    else:
+        log_event("VISION", f"Voice enrollment missed face for: {candidate_name}", level="WARNING")
+        reply = f"Nice to meet you, {candidate_name}. How can I help you?"
+
+    log_conversation(question=command, answer=reply, visitor=current_visitor, source="enrollment")
+    set_state("SPEAKING")
+    update_ui(question=command, answer=reply, speak_trigger=True)
+    speak(reply)
+
+
 def chat_mode():
-    global ROBOT_STATE, current_visitor
+    global ROBOT_STATE, current_visitor, awaiting_name, chat_lang
     silent_turns = 0
     while ROBOT_STATE == "CHAT":
         stop_idle()
         set_state("LISTENING")
 
-        command = listen(on_processing=lambda: set_state("THINKING")).strip()
+        command, confident, lang, heard_speech = listen_utterance(
+            on_processing=lambda: set_state("THINKING"),
+            preferred_lang=chat_lang,
+        )
+        command = command.strip()
+
+        if heard_speech and (not confident or not command):
+            silent_turns = 0
+            clarify = "Sorry, I did not catch that clearly. Could you please repeat?"
+            log_event("STT", f"Low confidence utterance ({command!r}), asked to repeat")
+            set_state("SPEAKING")
+            update_ui(question=command or "...", answer=clarify, speak_trigger=True)
+            speak(clarify)
+            continue
+
         if not command:
             silent_turns += 1
             if silent_turns >= 3:
@@ -129,6 +214,8 @@ def chat_mode():
                 speak("Going back to sleep")
                 clear_history()
                 current_visitor = None
+                awaiting_name = False
+                chat_lang = "auto"
                 ROBOT_STATE = "SLEEP"
                 start_idle()
                 return
@@ -137,7 +224,27 @@ def chat_mode():
         silent_turns = 0
         text = command.lower()
 
-        if is_sleep_command(text):
+        if any(p in text for p in ("speak in telugu", "telugu mode", "talk in telugu", "తెలుగులో")):
+            chat_lang = "te"
+            reply = "సరే, నేను తెలుగులో మాట్లాడుతాను."
+            log_event("LANG", "Switched chat language to Telugu")
+            log_conversation(question=command, answer=reply, visitor=current_visitor, source="command")
+            set_state("SPEAKING")
+            update_ui(question=command, answer=reply, speak_trigger=True)
+            speak(reply)
+            continue
+
+        if any(p in text for p in ("speak in english", "english mode", "talk in english", "ఇంగ్లీష్")):
+            chat_lang = "en"
+            reply = "Okay, I will speak in English."
+            log_event("LANG", "Switched chat language to English")
+            log_conversation(question=command, answer=reply, visitor=current_visitor, source="command")
+            set_state("SPEAKING")
+            update_ui(question=command, answer=reply, speak_trigger=True)
+            speak(reply)
+            continue
+
+        if is_sleep_command(text) or any(p in text for p in ("నిద్ర", "బై", "ఆపు")):
             reply = "Going back to sleep"
             log_event("SLEEP", f"Sleep command received: {command!r}")
             log_conversation(question=command, answer=reply, visitor=current_visitor, source="command")
@@ -146,11 +253,20 @@ def chat_mode():
             speak(reply)
             clear_history()
             current_visitor = None
+            awaiting_name = False
+            chat_lang = "auto"
             ROBOT_STATE = "SLEEP"
             start_idle()
             return
 
-        if is_bouquet_command(text):
+        if awaiting_name or (current_visitor is None and "my name is" in text):
+            candidate = extract_visitor_name(command, allow_bare=awaiting_name)
+            awaiting_name = False
+            if candidate:
+                _handle_voice_enrollment(command, candidate)
+                continue
+
+        if is_bouquet_command(text) or "పువ్వు" in text:
             reply = "Presenting flowers now"
             log_event("ACTION", f"Bouquet gesture triggered by: {command!r}")
             log_conversation(question=command, answer=reply, visitor=current_visitor, source="command")
@@ -164,7 +280,12 @@ def chat_mode():
         update_ui(question=command, answer="")
 
         t0 = time.time()
-        reply, source = generate_reply_with_meta(command, visitor_name=current_visitor)
+        reply, source = generate_reply_with_meta(
+            command,
+            visitor_name=current_visitor,
+            language=lang,
+            on_partial=lambda partial: update_ui(mode="speaking", answer=partial, streaming=True),
+        )
         latency_ms = int((time.time() - t0) * 1000)
         log_conversation(
             question=command,
@@ -180,9 +301,11 @@ def chat_mode():
 
 
 def sleep_mode():
-    global ROBOT_STATE, current_visitor
+    global ROBOT_STATE, current_visitor, awaiting_name, chat_lang
     clear_history()
     current_visitor = None
+    awaiting_name = False
+    chat_lang = "auto"
     set_state("SLEEP")
     start_idle()
 

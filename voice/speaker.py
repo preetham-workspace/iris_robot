@@ -63,10 +63,11 @@ def _speak_online(text):
     """Generate and play speech with gTTS (requires internet)."""
     from gtts import gTTS
 
+    lang = "te" if any("\u0c00" <= ch <= "\u0c7f" for ch in (text or "")) else "en"
     fd, filename = tempfile.mkstemp(prefix="iris_gtts_", suffix=".mp3")
     os.close(fd)
     try:
-        tts = gTTS(text=text, lang="en", tld="com")
+        tts = gTTS(text=text, lang=lang, tld="com")
         tts.save(filename)
         return _play_audio_file(filename)
     finally:

@@ -21,7 +21,7 @@ def _score_pattern(user_text: str, pattern: str) -> float:
     # Allow partial_ratio only for multi-word or substantial patterns,
     # and verify whole-word boundary when short so single words like "name"
     # do not hijack unrelated sentences such as "what is my name".
-    if len(pat.split()) >= 2 and len(pat) >= 0.45 * len(user_text):
+    if len(pat.split()) >= 2 and len(pat) >= 0.65 * len(user_text):
         partial_score = fuzz.partial_ratio(user_text, pat)
         return max(token_score, partial_score)
 

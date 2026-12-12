@@ -9,6 +9,7 @@ state = {
     "question": "",
     "answer": "",
     "speak_id": 0,
+    "streaming": False,
 }
 
 
@@ -35,8 +36,12 @@ def update():
     if "answer" in data:
         state["answer"] = data["answer"]
 
+    if "streaming" in data:
+        state["streaming"] = bool(data["streaming"])
+
     if data.get("speak"):
         state["speak_id"] += 1
+        state["streaming"] = False
 
     return jsonify({"status": "ok", "speak_id": state["speak_id"]})
 
