@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Priya Robot Controller</title>
+
+<link rel="stylesheet" href="/css/style.css">
+<script src="/js/controller.js"></script>
+
+</head>
+
+<body>
+
+<h1>🤖 Priya Robot Controller</h1>
+
+<h3>Movement</h3>
+
+<button class="forward" onclick="forward()">⬆️</button><br>
+
+<button class="left" onclick="left()">⬅️</button>
+<button class="stop" onclick="stop()">⏹️</button>
+<button class="right" onclick="right()">➡️</button><br>
+
+<button class="backward" onclick="backward()">⬇️</button>
+
+<h3>Rotation</h3>
+
+<button onclick="rotateLeft()">⟲ Rotate Left</button>
+<button onclick="rotateRight()">⟳ Rotate Right</button>
+
+<h3>Auto Mode</h3>
+
+<button class="auto" onclick="autoStart()">Start Auto</button>
+<button class="auto" onclick="autoStop()">Stop Auto</button>
+
+<h3>Speed</h3>
+
+<button class="speed" onclick="speedUp()">+</button>
+<button class="speed" onclick="speedDown()">-</button>
+
+<h3>PID Control</h3>
+
+<button class="pid" onclick="togglePID()">Toggle PID</button>
+
+<br><br>
+
+<a href="/html/movements.html">➡ Movement Pad</a><br>
+<a href="/html/mode.html">➡ Modes</a><br>
+<a href="/html/autonomous.html">➡ Autonomous</a>
+
+</body>
+</html>

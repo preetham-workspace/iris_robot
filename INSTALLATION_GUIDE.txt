@@ -1,0 +1,427 @@
+================================================================================
+                        PRIYA ROBOT - INSTALLATION GUIDE
+================================================================================
+
+TABLE OF CONTENTS
+1. System Requirements
+2. Prerequisites Installation
+3. Python Environment Setup
+4. Python Dependencies Installation
+5. Hardware Setup (Raspberry Pi)
+6. Model Files Setup
+7. Configuration Steps
+8. Running the Robot
+9. Troubleshooting
+
+================================================================================
+1. SYSTEM REQUIREMENTS
+================================================================================
+
+Recommended Hardware:
+- Raspberry Pi 5 (or compatible with 2GB+ RAM)
+- USB Microphone or built-in audio input
+- PiCamera2 or compatible camera module
+- 2-3 DC motors with GPIO control
+- Servo motors (optional)
+- Adequate power supply (5V for Pi + 12V for motors)
+
+Operating System:
+- Raspberry Pi OS (Lite or Desktop) - 32-bit or 64-bit
+- Linux kernel 5.10+
+- At least 16GB SD card storage
+
+Desktop/Development Machine:
+- Windows, macOS, or Linux
+- Python 3.8 or higher
+- Modern web browser
+
+Network:
+- Raspberry Pi connected to same network as development machine
+- SSH access enabled on Raspberry Pi
+
+================================================================================
+2. PREREQUISITES INSTALLATION
+================================================================================
+
+ON RASPBERRY PI - System Packages:
+
+Update system packages:
+sudo apt-get update
+sudo apt-get upgrade -y
+
+Install audio and microphone support:
+sudo apt-get install alsa-utils pulseaudio -y
+sudo usermod -aG audio pi
+
+Install camera support:
+sudo apt-get install libatlas-base-dev libjasper-dev libharfbuzz0b libwebp6 -y
+sudo apt-get install -y libopenjp2-7 libtiff6
+
+Install Python development tools:
+sudo apt-get install python3-dev python3-pip python3-venv -y
+
+Install OpenCV dependencies:
+sudo apt-get install libjasper-dev libqtgui4 python3-pyqt5 libatlas-base-dev -y
+
+Install GPIO support:
+sudo apt-get install python3-rpi.gpio -y
+
+Install speech synthesis engine (espeak):
+sudo apt-get install espeak espeak-ng -y
+
+Install additional audio libraries:
+sudo apt-get install libsndfile1 libsndfile1-dev -y
+
+Install scientific libraries:
+sudo apt-get install gfortran libopenblas-dev liblapack-dev -y
+
+ON DEVELOPMENT MACHINE:
+
+For Flask backend development and frontend testing:
+- Install Python 3.8+
+- Install Node.js and npm (optional, for frontend development)
+
+================================================================================
+3. PYTHON ENVIRONMENT SETUP
+================================================================================
+
+ON RASPBERRY PI:
+
+Navigate to project directory:
+cd /home/pi/priya_robot
+
+Create virtual environment:
+python3 -m venv robot_env
+
+Activate virtual environment:
+source robot_env/bin/activate
+
+Note: You must activate the virtual environment before installing packages
+and before running any scripts.
+
+ON DEVELOPMENT MACHINE (for backend development):
+
+Create virtual environment in project directory:
+python -m venv robot_env
+
+Activate virtual environment:
+
+Windows:
+robot_env\Scripts\activate
+
+macOS/Linux:
+source robot_env/bin/activate
+
+================================================================================
+4. PYTHON DEPENDENCIES INSTALLATION
+================================================================================
+
+Core Dependencies Needed:
+
+With virtual environment activated, install all packages:
+
+pip install --upgrade pip setuptools wheel
+
+Main AI/ML Packages:
+pip install numpy scipy scikit-learn
+pip install picamera2
+pip install opencv-python face_recognition
+pip install vosk
+pip install llama-cpp-python
+pip install sounddevice
+pip install pydub
+
+Backend and API:
+pip install Flask==2.3.3 flask-cors==4.0.0
+
+Text-to-Speech and Speech Processing:
+pip install pyttsx3 gtts
+pip install librosa
+
+GPIO and Hardware:
+pip install RPi.GPIO==0.7.0
+
+Utilities:
+pip install requests
+pip install python-dotenv
+
+For Development Machine (without RPi.GPIO):
+pip install --upgrade pip setuptools wheel
+pip install numpy scipy scikit-learn
+pip install opencv-python face_recognition
+pip install vosk
+pip install llama-cpp-python
+pip install sounddevice
+pip install Flask==2.3.3 flask-cors==4.0.0
+pip install pyttsx3 gtts
+pip install librosa
+pip install requests
+pip install python-dotenv
+
+Note: If pip install fails for any package, try:
+pip install --upgrade setuptools
+Then retry the failed package
+
+Troubleshooting Installation:
+- For numpy/scipy issues: May need gcc compiler (sudo apt-get install build-essential)
+- For face_recognition: May require dlib compilation (takes 15-30 minutes)
+- For llama-cpp-python: Pre-built wheels available for RPi
+
+================================================================================
+5. HARDWARE SETUP (RASPBERRY PI)
+================================================================================
+
+Camera Module:
+- Connect PiCamera2 to Camera port on Raspberry Pi
+- Enable camera in Raspberry Pi configuration: sudo raspi-config
+- Navigate to Interface Options > Camera > Enable
+- Reboot: sudo reboot
+
+Microphone Setup:
+- Connect USB microphone or configure built-in audio
+- Check connected audio devices: arecord -l
+- Update DEVICE_INDEX in voice/speech_to_text.py accordingly
+- Test audio: arecord -d 3 test.wav && aplay test.wav
+
+GPIO Motor Control:
+- Connect DC motors to GPIO pins via relay or motor driver
+- Update GPIO pin configuration in IDEALCONTROLLER/backend/app.py
+- Ensure proper power supply for motors (separate from Pi)
+- Add resistors to protect GPIO pins
+
+Power Considerations:
+- Use dedicated power supply for Raspberry Pi
+- Use separate power supply for motors (minimum 12V recommended)
+- Connect grounds between Pi, motors, and power supplies
+
+================================================================================
+6. MODEL FILES SETUP
+================================================================================
+
+The project uses pre-trained models that must be downloaded:
+
+Speech Recognition Model (Vosk):
+
+Location: models/vosk-model-small-en-us-0.15/
+
+Download URLs (choose one):
+- Alpha version: Pre-included in workspace
+
+If missing, download from:
+https://github.com/alphacep/vosk-models/releases
+
+Extract to: models/vosk-model-small-en-us-0.15/
+
+File size: ~50MB (compressed) - ~150MB (extracted)
+
+Language Model (TinyLlama):
+
+Location: models/llm/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf
+
+Download from:
+https://huggingface.co/TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF
+
+Place the file exactly at:
+models/llm/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf
+
+File size: ~2.2GB
+
+Download Instructions:
+1. Visit the link above
+2. Download "tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf"
+3. Use scp to transfer to Raspberry Pi:
+   scp tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf pi@raspberrypi.local:~/priya_robot/models/llm/
+
+Total Model Storage Required: ~2.5GB
+
+================================================================================
+7. CONFIGURATION STEPS
+================================================================================
+
+Face Recognition Enrollment:
+
+Before robot can recognize faces, enroll known faces:
+
+On Raspberry Pi:
+python3 enroll_face.py
+
+When prompted, enter person's name and follow camera instructions
+Robot will capture 10 samples and save face encoding to embeddings/ directory
+
+Backend API Configuration:
+
+File: IDEALCONTROLLER/backend/app.py
+
+Update GPIO pins section to match your hardware:
+- GPIO_CONFIG dictionary contains pin numbers
+- Modify pins according to your Raspberry Pi connections
+
+Update Flask settings if needed:
+- Default port: 5000
+- Default host: 0.0.0.0
+
+Frontend Configuration:
+
+File: ui/templates/index.html and static/script.js
+
+Update API endpoint to match Raspberry Pi network address:
+- Change localhost to Raspberry Pi IP address
+- Format: http://<RPI-IP>:5000/api
+
+To find Raspberry Pi IP address:
+On Pi: hostname -I
+Or check your router's connected devices
+
+Speech System Configuration:
+
+File: voice/speech_to_text.py
+
+Update audio device index:
+- List available devices: python3 -c "import sounddevice; print(sounddevice.query_devices())"
+- Set DEVICE_INDEX to your microphone number
+
+Robot Memory Settings:
+
+File: brain/robot_memory.txt
+
+This file stores important context and learned information
+Initialize with custom facts about the robot or environment
+
+================================================================================
+8. RUNNING THE ROBOT
+================================================================================
+
+Complete Startup Sequence:
+
+Step 1 - SSH into Raspberry Pi:
+ssh pi@raspberrypi.local
+
+Step 2 - Navigate to project and activate environment:
+cd ~/priya_robot
+source robot_env/bin/activate
+
+Step 3 - Start backend API server:
+python3 IDEALCONTROLLER/backend/app.py &
+
+Step 4 - Start UI server:
+python3 ui/ui_server.py &
+
+Step 5 - Start main robot process:
+python3 main.py
+
+Step 6 - Access web interface:
+On your development machine, open browser:
+http://<RPI-IP>:8000
+
+Or access controller:
+http://<RPI-IP>:5000/api/manual
+
+Running Individual Components:
+
+Speech Recognition Test:
+python3 -c "from voice.speech_to_text import listen; print(listen())"
+
+Text-to-Speech Test:
+python3 -c "from voice.speaker import speak; speak('hello')"
+
+Face Recognition Test:
+python3 vision/test_vision.py
+
+Camera Test:
+python3 nano_camtest.py
+
+Backend API Only (for development):
+python3 IDEALCONTROLLER/backend/app.py
+
+Stopping the Robot:
+
+To stop main process: Ctrl+C in terminal
+
+To stop background processes:
+pkill -f "python3 main.py"
+pkill -f "python3 ui_server.py"
+pkill -f "python3 IDEALCONTROLLER/backend/app.py"
+
+To deactivate virtual environment:
+deactivate
+
+================================================================================
+9. TROUBLESHOOTING
+================================================================================
+
+Common Issues and Solutions:
+
+Camera Not Found:
+- Check connection and enable camera in raspi-config
+- Verify camera with: libcamera-hello --list-cameras
+- Restart Pi if newly connected: sudo reboot
+
+Microphone Not Detected:
+- List devices: pactl list sources
+- Check ALSA devices: arecord -l
+- Update DEVICE_INDEX in speech_to_text.py
+- Test with: arecord -d 3 test.wav && aplay test.wav
+
+Audio Playback Issues:
+- Check volume: alsamixer
+- Verify espeak installation: which espeak
+- Test espeak: espeak "hello"
+- Check ALSA configuration: cat /proc/asound/cards
+
+Model Files Missing:
+- Download models from provided links
+- Check file paths match exactly
+- Verify file permissions: chmod 644 models/llm/*.gguf
+- Ensure models directory has read access
+
+GPIO/Motor Control Failures:
+- Verify GPIO pin numbering scheme (BCM vs BOARD)
+- Check motor power supply voltage and current
+- Ensure ground connections between all power sources
+- Run gpio readall to verify pin states
+
+Face Recognition Not Working:
+- Enroll faces before recognition: python3 enroll_face.py
+- Check embeddings/ directory for saved encodings
+- Ensure good lighting during enrollment and recognition
+- Try different angles and distances
+
+API Connection Errors:
+- Verify backend server is running: ps aux | grep app.py
+- Check firewall allows port 5000: sudo ufw status
+- Verify IP address and port in frontend configuration
+- Test with curl: curl http://localhost:5000/api/health
+
+Python Import Errors:
+- Verify virtual environment is activated
+- Check package installation: pip list
+- Reinstall problematic package: pip install --force-reinstall package-name
+- Check for typos in import statements
+
+Memory/CPU Issues:
+- Stop unnecessary background processes
+- Monitor with: top
+- Check disk space: df -h
+- Reduce max_tokens in LLM settings if needed
+
+Serial Port Issues:
+- List available ports: ls /dev/tty*
+- Check permissions: ls -l /dev/ttyUSB0
+- Add user to dialout group: sudo usermod -aG dialout pi
+- Restart for permissions to take effect
+
+Network Connection:
+- Check Pi internet: ping google.com
+- SSH from dev machine: ssh pi@raspberrypi.local
+- Verify same subnet for both machines
+- Check hostname: hostname -I
+
+================================================================================
+
+For additional help or issues not covered here, check individual module 
+documentation or test scripts in each directory.
+
+Last Updated: 2026
+Robot Project: Priya Robot
+
+================================================================================

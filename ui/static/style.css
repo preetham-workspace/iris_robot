@@ -1,0 +1,299 @@
+:root {
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.45);
+}
+
+body {
+    margin: 0;
+    background: radial-gradient(circle at 50% 35%, #0f172a 0%, #020617 75%);
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    color: #f8fafc;
+    overflow: hidden;
+    height: 100vh;
+}
+
+/* ================= FACE ================= */
+
+#faceWrapper {
+    position: fixed;
+    inset: 0;
+    padding-bottom: 185px;
+    box-sizing: border-box;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#face {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 56px 76px 46px;
+    border-radius: 56px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 2px solid rgba(148, 163, 184, 0.14);
+    box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.55),
+        inset 0 0 40px rgba(56, 189, 248, 0.06);
+    transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+/* ================= EYES ================= */
+
+.eyes {
+    display: flex;
+    gap: 110px;
+    align-items: center;
+    height: 112px;
+}
+
+.eye {
+    position: relative;
+    width: 82px;
+    height: 104px;
+    border-radius: 42px;
+    background: var(--accent);
+    box-shadow:
+        0 0 24px var(--accent-glow),
+        0 0 56px rgba(56, 189, 248, 0.22);
+    transform-origin: center;
+    transition:
+        height 0.28s ease,
+        width 0.28s ease,
+        border-radius 0.28s ease,
+        transform 0.16s ease,
+        background 0.3s ease,
+        box-shadow 0.3s ease,
+        opacity 0.3s ease;
+}
+
+.eye.blink {
+    transform: scaleY(0.08);
+}
+
+.glint {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    transition: opacity 0.2s ease, transform 0.35s ease;
+}
+
+.glint.small {
+    top: 46px;
+    left: 44px;
+    width: 10px;
+    height: 10px;
+    opacity: 0.78;
+}
+
+/* ================= CHEEKS ================= */
+
+.cheeks {
+    display: flex;
+    gap: 240px;
+    margin-top: 8px;
+}
+
+.cheek {
+    width: 34px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(244, 114, 182, 0.25);
+    filter: blur(2px);
+    transition: opacity 0.3s ease;
+}
+
+/* ================= MOUTH ================= */
+
+.mouth {
+    margin-top: 14px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    filter: drop-shadow(0 0 12px var(--accent-glow));
+    transition: color 0.3s ease, filter 0.3s ease;
+}
+
+.mouth-talk {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 52px;
+}
+
+.mouth-talk span {
+    width: 10px;
+    height: 14px;
+    border-radius: 999px;
+    background: currentColor;
+    animation: voiceBar 0.45s ease-in-out infinite alternate;
+}
+
+.mouth-talk span:nth-child(2) { animation-delay: 0.1s; }
+.mouth-talk span:nth-child(3) { animation-delay: 0.2s; }
+.mouth-talk span:nth-child(4) { animation-delay: 0.12s; }
+.mouth-talk span:nth-child(5) { animation-delay: 0.04s; }
+
+.mouth.speaking .mouth-smile {
+    display: none;
+}
+
+.mouth.speaking .mouth-talk {
+    display: flex;
+}
+
+@keyframes voiceBar {
+    0%   { height: 12px; opacity: 0.75; }
+    100% { height: 42px; opacity: 1; }
+}
+
+/* ================= MODES ================= */
+
+#face.mode-sleep {
+    --accent: #64748b;
+    --accent-glow: rgba(100, 116, 139, 0.25);
+}
+
+#face.mode-sleep .eye {
+    height: 14px;
+    width: 84px;
+    border-radius: 999px;
+    opacity: 0.85;
+    animation: sleepBreathe 3.2s ease-in-out infinite;
+}
+
+#face.mode-sleep .glint,
+#face.mode-sleep .cheek {
+    opacity: 0;
+}
+
+@keyframes sleepBreathe {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(3px); }
+}
+
+#face.mode-listening {
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.5);
+}
+
+#face.mode-listening .eye {
+    height: 108px;
+}
+
+#face.mode-thinking {
+    --accent: #a78bfa;
+    --accent-glow: rgba(167, 139, 250, 0.5);
+}
+
+#face.mode-thinking .eye {
+    height: 92px;
+    animation: thinkLook 1.8s ease-in-out infinite;
+}
+
+#face.mode-thinking .glint {
+    transform: translate(12px, -6px);
+}
+
+@keyframes thinkLook {
+    0%, 100% { transform: translateX(-6px); }
+    50% { transform: translateX(6px); }
+}
+
+#face.mode-speaking {
+    --accent: #34d399;
+    --accent-glow: rgba(52, 211, 153, 0.5);
+}
+
+#face.mode-speaking .eye {
+    height: 98px;
+}
+
+/* ================= STATUS BADGE ================= */
+
+#statusBadge {
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    font-size: 16px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    z-index: 99999;
+}
+
+/* ================= CHAT / CAPTIONS ================= */
+
+#chat {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(92vw, 960px);
+    padding: 16px 24px;
+    box-sizing: border-box;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    text-align: left;
+    line-height: 1.35;
+    z-index: 9999;
+}
+
+#chat .message {
+    margin: 4px 0;
+    word-wrap: break-word;
+}
+
+#chat .message.user {
+    font-size: 22px;
+    color: #cbd5e1;
+}
+
+#chat .message.user .label {
+    color: #38bdf8;
+    font-weight: bold;
+}
+
+#chat .message.robot {
+    font-size: 30px;
+    color: #ffffff;
+    font-weight: 500;
+}
+
+#chat .message.robot .label {
+    color: #34d399;
+    font-weight: bold;
+}
+
+#chat .hidden {
+    display: none;
+}
+
+/* ================= FULLSCREEN BUTTON ================= */
+
+#fullscreenBtn {
+    position: fixed;
+    top: 15px;
+    right: 15px;
+    background: rgba(56, 189, 248, 0.9);
+    color: #020617;
+    border: none;
+    padding: 10px 14px;
+    font-size: 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    z-index: 99999;
+}

@@ -1,0 +1,17 @@
+# Virtualenv & Python artifacts
+robot_env/
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Large models, archives & local binaries
+models/
+*.gguf
+*.zip
+*.tar.gz
+
+# Personal face embeddings & runtime sockets/logs
+embeddings/*.pkl
+.lgd-nfy*
+*.log
+*.tmp

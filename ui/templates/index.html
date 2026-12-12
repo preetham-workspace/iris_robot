@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IRIS AI Assistant</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<div id="statusBadge">SLEEP — Say "Hey Iris"</div>
+
+<div id="faceWrapper">
+    <div id="face" class="mode-sleep">
+
+        <div class="eyes">
+            <div class="eye">
+                <span class="glint"></span>
+                <span class="glint small"></span>
+            </div>
+            <div class="eye">
+                <span class="glint"></span>
+                <span class="glint small"></span>
+            </div>
+        </div>
+
+        <div class="cheeks">
+            <div class="cheek"></div>
+            <div class="cheek"></div>
+        </div>
+
+        <div class="mouth" aria-hidden="true">
+            <svg class="mouth-smile" viewBox="0 0 140 60" width="140" height="60">
+                <path d="M 24 22 Q 70 50 116 22" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+            </svg>
+            <div class="mouth-talk">
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div id="chat">
+    <div class="message user" id="userRow">
+        <span class="label">You:</span> <span id="question"></span>
+    </div>
+
+    <div class="message robot" id="robotRow">
+        <span class="label">IRIS:</span> <span id="answer"></span>
+    </div>
+</div>
+
+<button id="fullscreenBtn" title="Toggle fullscreen">⛶</button>
+
+<script src="/static/script.js"></script>
+
+</body>
+</html>
