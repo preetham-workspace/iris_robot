@@ -60,24 +60,24 @@ def _trim_complete_sentence(text: str, max_len: int = 200) -> str:
     return (clipped.rsplit(" ", 1)[0] or clipped).strip()
 
 
-def generate_reply(prompt, visitor_name=None):
-    """Generate a concise reply from campus QA memory or local LLM fallback."""
+def generate_reply_with_meta(prompt, visitor_name=None):
+    """Generate a concise reply and return (reply_text, source) where source is memory/visitor_lookup/llm."""
     user_text = (prompt or "").strip()
     if not user_text:
-        return "I did not catch that."
+        return "I did not catch that.", "empty"
 
     lowered = user_text.lower().strip(" ?!.")
     if visitor_name and lowered in ("what is my name", "who am i", "do you know my name"):
         reply = f"Your name is {visitor_name}."
         _history.append({"role": "user", "content": user_text})
         _history.append({"role": "assistant", "content": reply})
-        return reply
+        return reply, "visitor_lookup"
 
     memory_answer = check_memory(user_text)
     if memory_answer:
         _history.append({"role": "user", "content": user_text})
         _history.append({"role": "assistant", "content": memory_answer})
-        return memory_answer
+        return memory_answer, "memory"
 
     print("🧠 Using LLM fallback")
 
@@ -114,4 +114,10 @@ def generate_reply(prompt, visitor_name=None):
 
     _history.append({"role": "user", "content": user_text})
     _history.append({"role": "assistant", "content": reply})
+    return reply, "llm"
+
+
+def generate_reply(prompt, visitor_name=None):
+    """Generate a concise reply from campus QA memory or local LLM fallback."""
+    reply, _ = generate_reply_with_meta(prompt, visitor_name=visitor_name)
     return reply

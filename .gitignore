@@ -12,6 +12,7 @@ models/
 
 # Personal face embeddings & runtime sockets/logs
 embeddings/*.pkl
+logs/
 .lgd-nfy*
 *.log
 *.tmp

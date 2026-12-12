@@ -10,10 +10,11 @@ PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from brain.chat_brain import clear_history, generate_reply
+from brain.chat_brain import clear_history, generate_reply_with_meta
 from config import UI_BASE_URL
 from hand import give_bouquet
 from head import head_center, start_idle, stop_idle
+from robot_logger import log_conversation, log_event
 from vision.face_detection import scan_and_recognize_face
 from voice.speaker import speak
 from voice.speech_to_text import listen
@@ -52,8 +53,10 @@ def set_state(new_state):
     global CURRENT_STATE
     if CURRENT_STATE == new_state:
         return
+    prev = CURRENT_STATE
     CURRENT_STATE = new_state
     print("STATE ->", new_state)
+    log_event("STATE", f"{prev or 'INIT'} -> {new_state}")
     update_ui(mode=new_state.lower())
 
 
@@ -88,7 +91,10 @@ def greet_user():
         name = scan_and_recognize_face()
     except Exception as exc:
         print("⚠️ Face scan error:", exc)
+        log_event("VISION", f"Face scan error: {exc}", level="ERROR")
         name = "No Face"
+
+    log_event("VISION", f"Face scan result: {name}")
 
     if name == "No Face":
         current_visitor = None
@@ -100,6 +106,7 @@ def greet_user():
         current_visitor = name
         reply = f"Hello {name}. Nice to see you again. How can I help you?"
 
+    log_conversation(question="[WAKE_GREETING]", answer=reply, visitor=current_visitor, source="greeting")
     set_state("SPEAKING")
     update_ui(answer=reply, speak_trigger=True)
     speak(reply)
@@ -116,6 +123,7 @@ def chat_mode():
         if not command:
             silent_turns += 1
             if silent_turns >= 3:
+                log_event("SLEEP", "Auto-sleeping after 3 silent turns")
                 set_state("SPEAKING")
                 update_ui(question="", answer="Going back to sleep", speak_trigger=True)
                 speak("Going back to sleep")
@@ -130,9 +138,12 @@ def chat_mode():
         text = command.lower()
 
         if is_sleep_command(text):
+            reply = "Going back to sleep"
+            log_event("SLEEP", f"Sleep command received: {command!r}")
+            log_conversation(question=command, answer=reply, visitor=current_visitor, source="command")
             set_state("SPEAKING")
-            update_ui(question=command, answer="Going back to sleep", speak_trigger=True)
-            speak("Going back to sleep")
+            update_ui(question=command, answer=reply, speak_trigger=True)
+            speak(reply)
             clear_history()
             current_visitor = None
             ROBOT_STATE = "SLEEP"
@@ -140,16 +151,28 @@ def chat_mode():
             return
 
         if is_bouquet_command(text):
+            reply = "Presenting flowers now"
+            log_event("ACTION", f"Bouquet gesture triggered by: {command!r}")
+            log_conversation(question=command, answer=reply, visitor=current_visitor, source="command")
             set_state("SPEAKING")
-            update_ui(question=command, answer="Presenting flowers now", speak_trigger=True)
-            speak("Presenting flowers now")
+            update_ui(question=command, answer=reply, speak_trigger=True)
+            speak(reply)
             give_bouquet()
             continue
 
         set_state("THINKING")
         update_ui(question=command, answer="")
 
-        reply = generate_reply(command, visitor_name=current_visitor)
+        t0 = time.time()
+        reply, source = generate_reply_with_meta(command, visitor_name=current_visitor)
+        latency_ms = int((time.time() - t0) * 1000)
+        log_conversation(
+            question=command,
+            answer=reply,
+            visitor=current_visitor,
+            source=source,
+            latency_ms=latency_ms,
+        )
 
         set_state("SPEAKING")
         update_ui(answer=reply, speak_trigger=True)
@@ -168,10 +191,12 @@ def sleep_mode():
             text = listen(wake_mode=True).strip()
         except Exception as exc:
             print("⚠️ Wake listen error:", exc)
+            log_event("STT", f"Wake listen error: {exc}", level="ERROR")
             time.sleep(1)
             continue
 
         if wake_word_detected(text):
+            log_event("WAKE", f"Wake word detected: {text!r}")
             stop_idle()
             head_center()
 
@@ -185,6 +210,7 @@ def sleep_mode():
 
 
 def main_loop():
+    log_event("SYSTEM", "IRIS main loop started")
     start_idle()
     while True:
         if ROBOT_STATE == "SLEEP":

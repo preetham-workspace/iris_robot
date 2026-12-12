@@ -106,4 +106,13 @@ And restart `main.py` from any directory:
   - Added systemd service `priya-ideal.service` running `IDEALCONTROLLER/backend/app.py` on port `5001`.
 - **Disk Cleanup & GitHub Repo:**
   - Removed ~4.55 GB of unused archives/models (`vosk-model-en-us-0.22`, `vosk-model-en-us-0.22.zip`, `vosk-model-small-en-us-0.15.zip`, `ngrok-v3-stable-linux-arm64.zip`).
-  - Added [.gitignore](file:///home/robo123/priya_robot/.gitignore), initialized Git (`main`), and pushed to `preetham-workspace/priya_robot`.
+  - Initialized Git (`main`), and pushed to `preetham-workspace/priya_robot`.
+
+---
+
+## 8. Persistent Activity & Conversation Logs (2026-12-12)
+- **Added [robot_logger.py](file:///home/robo123/priya_robot/robot_logger.py)** and `LOGS_DIR` in [config.py](file:///home/robo123/priya_robot/config.py):
+  - **`logs/robot_events.log`:** Rotating operational log (`SYSTEM`, `STATE`, `WAKE`, `VISION`, `ACTION`, `SLEEP`, `STT`).
+  - **`logs/conversations.log` & `logs/conversations.jsonl`:** Records every visitor question, IRIS reply, recognized visitor name, source (`memory`/`visitor_lookup`/`llm`/`command`/`greeting`), and response latency (`ms`).
+- Updated [brain/chat_brain.py](file:///home/robo123/priya_robot/brain/chat_brain.py) (`generate_reply_with_meta`) and [main.py](file:///home/robo123/priya_robot/main.py) to emit structured logs automatically.
+- Excluded `logs/` in [.gitignore](file:///home/robo123/priya_robot/.gitignore).
