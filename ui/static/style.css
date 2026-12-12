@@ -6,7 +6,7 @@
 body {
     margin: 0;
     background: radial-gradient(circle at 50% 35%, #0f172a 0%, #020617 75%);
-    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    font-family: "Segoe UI", "Lohit Telugu", "Noto Sans Telugu", system-ui, -apple-system, Arial, sans-serif;
     color: #f8fafc;
     overflow: hidden;
     height: 100vh;

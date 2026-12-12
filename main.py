@@ -224,7 +224,10 @@ def chat_mode():
         silent_turns = 0
         text = command.lower()
 
-        if any(p in text for p in ("speak in telugu", "telugu mode", "talk in telugu", "తెలుగులో")):
+        if any(p in text for p in (
+            "speak in telugu", "telugu mode", "talk in telugu",
+            "తెలుగులో", "టాక్ ఇన్ తెలుగు", "స్పీక్ ఇన్ తెలుగు", "తెలుగు మోడ్",
+        )):
             chat_lang = "te"
             reply = "సరే, నేను తెలుగులో మాట్లాడుతాను."
             log_event("LANG", "Switched chat language to Telugu")
@@ -234,7 +237,10 @@ def chat_mode():
             speak(reply)
             continue
 
-        if any(p in text for p in ("speak in english", "english mode", "talk in english", "ఇంగ్లీష్")):
+        if any(p in text for p in (
+            "speak in english", "english mode", "talk in english",
+            "ఇంగ్లీష్", "టాక్ ఇన్ ఇంగ్లీష్", "స్పీక్ ఇన్ ఇంగ్లీష్",
+        )):
             chat_lang = "en"
             reply = "Okay, I will speak in English."
             log_event("LANG", "Switched chat language to English")

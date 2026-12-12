@@ -74,11 +74,14 @@ function speakText(text) {
 function typeText(text) {
     if (typeTimer) clearInterval(typeTimer)
     answerEl.textContent = ""
+    const units = typeof Intl !== "undefined" && Intl.Segmenter
+        ? Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text), s => s.segment)
+        : Array.from(text)
     let i = 0
 
     typeTimer = setInterval(() => {
-        if (i < text.length) {
-            answerEl.textContent += text[i]
+        if (i < units.length) {
+            answerEl.textContent += units[i]
             i++
         } else {
             clearInterval(typeTimer)

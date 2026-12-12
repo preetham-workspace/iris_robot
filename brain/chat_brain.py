@@ -101,7 +101,7 @@ def generate_reply_with_meta(prompt, visitor_name=None, language="en", on_partia
     if memory_answer:
         return _finalize(memory_answer, "memory")
 
-    campus_context = retrieve_context(query_en, top_k=2)
+    campus_context = retrieve_context(query_en, top_k=1)
     source = "rag_llm" if campus_context else "llm"
     print(f"🧠 Using {'RAG + LLM' if campus_context else 'LLM fallback'}")
 
@@ -115,7 +115,7 @@ def generate_reply_with_meta(prompt, visitor_name=None, language="en", on_partia
         if on_partial and not is_telugu:
             stream = llm.create_chat_completion(
                 messages=messages,
-                max_tokens=75,
+                max_tokens=50,
                 temperature=0.4,
                 top_p=0.85,
                 repeat_penalty=1.12,
@@ -136,7 +136,7 @@ def generate_reply_with_meta(prompt, visitor_name=None, language="en", on_partia
         else:
             output = llm.create_chat_completion(
                 messages=messages,
-                max_tokens=75,
+                max_tokens=50,
                 temperature=0.4,
                 top_p=0.85,
                 repeat_penalty=1.12,
